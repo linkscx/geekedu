@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package category;
+
+option go_package = "proto/category";
+import "google/protobuf/empty.proto";
+
+// 分类信息
+message Category {
+    int32 id = 1;
+    string name = 2;
+    string description = 3;
+}
+
+// 分类列表响应
+message GetCategoriesResponse {
+    repeated Category categories = 1;
+}
+
+// 创建分类请求
+message CreateCategoryRequest {
+    string name = 1;
+    string description = 2;
+}
+
+// 创建分类响应
+message CreateCategoryResponse {
+    bool success = 1;
+}
+
+// 删除分类请求
+message DeleteCategoryRequest {
+    int32 id = 1;
+}
+
+// 删除分类响应
+message DeleteCategoryResponse {
+    bool success = 1;
+}
+
+service CategoryService {
+    rpc GetCategories(google.protobuf.Empty) returns (GetCategoriesResponse);
+    rpc CreateCategory(CreateCategoryRequest) returns (CreateCategoryResponse);
+    rpc DeleteCategory(DeleteCategoryRequest) returns (DeleteCategoryResponse);
+}

@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: geekedu-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "3308:3306"
+    networks:
+      - app-network
+
+  logic-server:
+    build:
+      context: ../
+      dockerfile: logic-server/Dockerfile
+    image: logic-server:v1
+    container_name: geekedu-logic-server
+    environment:
+      RUN_MODE: ${RUN_MODE}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      GRPC_NETWORK: ${GRPC_NETWORK}
+      GRPC_HOST: ${GRPC_HOST}
+      GRPC_PORT: ${GRPC_PORT}
+      OSS_REGION: ${OSS_REGION}
+      OSS_BUCKET_NAME: ${OSS_BUCKET_NAME}
+      OSS_UPLOAD_PARTSIZE: ${OSS_UPLOAD_PARTSIZE}
+      OSS_ACCESS_KEY_ID: ${OSS_ACCESS_KEY_ID}
+      OSS_ACCESS_KEY_SECRET: ${OSS_ACCESS_KEY_SECRET}
+    ports:
+      - "8081:8080"
+    depends_on:
+      - mysql
+    networks:
+      - app-network
+
+  web-server:
+    build:
+      context: ../
+      dockerfile: web-server/Dockerfile
+    image: web-server:v1
+    container_name: geekedu-web-server
+    environment:
+      RUN_MODE: ${RUN_MODE}
+      SERVER_PORT: ${SERVER_PORT}
+      GIN_MODE: ${GIN_MODE}
+      GRPC_HOST: ${GRPC_HOST}
+      GRPC_PORT: ${GRPC_PORT}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      JWT_TOKEN_EXPIRY: ${JWT_TOKEN_EXPIRY}
+      JWT_REFRESH_EXPIRY: ${JWT_REFRESH_EXPIRY}
+      JWT_ISSUER: ${JWT_ISSUER}
+    ports:
+      - "8080:8080"
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ../
+      dockerfile: frontend/Dockerfile
+    image: frontend:v1
+    container_name: geekedu-frontend
+    environment:
+      VITE_OSS_UPLOAD_PARTSIZE: ${VITE_OSS_UPLOAD_PARTSIZE}
+    ports:
+      - "80:80"
+    depends_on:
+      - web-server
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  mysql-data:

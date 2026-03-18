@@ -1,0 +1,27 @@
+.create-course-card {
+  max-width: 800px;
+  margin: 0 auto;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+}
+
+.ant-form-item {
+  margin-bottom: 12px;
+}
+
+.ant-upload-dragger {
+  margin: 8px 0;
+}
+
+.ant-btn {
+  margin-right: 8px;
+}
+
+.ant-form-vertical .ant-form-item-label {
+  padding-bottom: 4px;
+}
+
+/* 调整按钮间距 */
+.mt-2 {
+  margin-top: 16px !important;
+}

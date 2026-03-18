@@ -1,0 +1,268 @@
+syntax = "proto3";
+
+package course;
+
+option go_package = "proto/course";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// 课程信息
+message Course {
+  int32 id = 1;
+  string title = 2;
+  repeated string payment_methods = 3;
+  double price_monthly = 4;
+  double price_yearly = 5;
+  double price_lifetime = 6;
+  string description = 7;
+  string cover_image = 8;
+  string video_name = 9;
+  string video_uid = 10;
+  string video_suffix = 11;
+  int32 status = 12;
+  int32 created_by = 13;
+  string created_by_name = 14;
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp updated_at = 16;
+}
+
+// 创建课程请求
+message CreateCourseRequest {
+  Course course = 1;
+}
+
+// 创建课程响应
+message CreateCourseResponse {
+  int32 id = 1;
+}
+
+// 更新课程请求
+message UpdateCourseRequest {
+  Course course = 1;
+}
+
+// 按ID获取课程请求
+message GetCourseByIDRequest {
+  int32 id = 1;
+}
+
+// 删除课程请求
+message DeleteCourseRequest {
+  int32 id = 1;
+} 
+
+// 获取课程列表请求
+message ListCoursesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  repeated string keywords = 3;
+  int32 category_id = 4;
+}
+
+// 更新课程响应
+message UpdateCourseResponse {
+  bool success = 1;
+}
+
+// 按ID获取课程响应
+message GetCourseByIDResponse {
+  Course course = 1;
+}
+
+// 删除课程响应
+message DeleteCourseResponse {
+  bool success = 1;
+}
+
+// 获取课程列表响应
+message ListCoursesResponse {
+  int32 total = 1;
+  repeated Course courses = 2;
+}
+
+// 生成上传预签名URL请求
+message InitUploadRequest {
+  int32 course_id = 1;
+  string file_name = 2;
+  string content_type = 3;
+}
+
+// 生成上传预签名URL响应
+message InitUploadResponse {
+  string url = 1;
+}
+
+// 生成分片上传预签名URL请求
+message InitMultipartUploadRequest {
+  int32 course_id = 1;
+  string file_name = 2;
+  int64 file_size = 3;
+  string content_type = 4;
+}
+
+// 生成分片上传预签名URL响应
+message InitMultipartUploadResponse {
+  string url = 1;
+}
+
+// 完成视频上传请求
+message CompleteMultipartUploadRequest {
+  int32 course_id = 1;
+  string file_name = 2;
+  string upload_id = 3;
+}
+
+// 完成视频上传响应
+message CompleteMultipartUploadResponse {
+  bool success = 1;
+}
+
+// 验证课程权限请求
+message VerifyCourseAccessRequest {
+  int32 user_id = 1;
+  int32 course_id = 2;
+}
+
+// 验证课程权限响应
+message VerifyCourseAccessResponse {
+  bool has_access = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  bool is_owner = 3;
+}
+
+// 更新视频信息请求
+message UpdateVideoInfoRequest{
+  int32 course_id = 1;
+  string video_name = 2;
+  string video_uid = 3;
+  string video_suffix = 4;
+}
+
+// 更新视频信息响应
+message UpdateVideoInfoResponse{
+  bool success = 1;
+}
+
+// 获取课程播放链接请求
+message GetCourseVideoPlayUrlRequest {
+  int32 course_id = 1;
+}
+
+// 获取课程播放链接响应
+message GetCourseVideoPlayUrlResponse {
+  repeated string file_names = 1;
+  repeated string urls = 2;
+}
+
+// 更新封面图片请求
+message UpdateCoverImageRequest {
+  int32 course_id = 1;
+  string file_name = 2;
+}
+
+// 更新封面图片响应
+message UpdateCoverImageResponse {
+  bool success = 1;
+}
+
+// 获取课程封面图片URL请求
+message GetCourseCoverImageUrlRequest {
+  int32 course_id = 1;
+}
+
+// 获取课程封面图片URL响应
+message GetCourseCoverImageUrlResponse {
+  string url = 1;
+}
+
+// 获取课程总数响应
+message GetCourseCountResponse {
+  int32 count = 1;
+}
+
+// 绑定课程分类关系请求
+message BindCourseCategoriesRequest {
+  int32 course_id = 1;                   // 课程ID
+  repeated int32 category_ids = 2;       // 分类ID
+}
+
+// 绑定课程分类关系响应
+message BindCourseCategoriesResponse {
+  bool success = 1;              
+}
+
+// 重新绑定课程分类关系请求
+message RebindCourseCategoriesRequest {
+  int32 course_id = 1;                   // 课程ID
+  repeated int32 category_ids = 2;       // 分类ID
+}
+
+// 重新绑定课程分类关系响应
+message RebindCourseCategoriesResponse {
+  bool success = 1;              
+}
+
+// 根据课程ID获取分类请求
+message GetCategoriesByCourseIDRequest {
+    int32 course_id = 1;
+}
+
+// 根据课程ID获取分类响应
+message GetCategoriesByCourseIDResponse {
+    repeated int32 category_ids = 1;
+}
+
+// 获取用户发布的课程请求
+message GetMyPublishedCoursesRequest {
+  int32 user_id = 1;
+}
+
+// 课程概览
+message CourseOverview {
+  int32 id = 1;
+  string title = 2;
+  string description = 3;
+}
+
+// 获取已购买课程请求
+message GetMyPurchasedCoursesRequest {
+  int32 user_id = 1;
+}
+
+
+// 获取用户发布的课程响应
+message GetMyPublishedCoursesResponse {
+  repeated CourseOverview courses = 1;
+}
+
+// 获取已购买课程响应
+message GetMyPurchasedCoursesResponse {
+  repeated CourseOverview courses = 1;
+  repeated google.protobuf.Timestamp expires_at = 2;
+}
+
+service CourseService {
+  // 课程相关RPC
+  rpc CreateCourse(CreateCourseRequest) returns (CreateCourseResponse);
+  rpc UpdateCourse(UpdateCourseRequest) returns (UpdateCourseResponse);
+  rpc GetCourseByID(GetCourseByIDRequest) returns (GetCourseByIDResponse);
+  rpc DeleteCourse(DeleteCourseRequest) returns (DeleteCourseResponse);
+  rpc ListCourses(ListCoursesRequest) returns (ListCoursesResponse);
+  rpc InitUpload(InitUploadRequest) returns (InitUploadResponse);
+  rpc InitMultipartUpload(InitMultipartUploadRequest) returns (InitMultipartUploadResponse);
+  rpc CompleteMultipartUpload(CompleteMultipartUploadRequest) returns (CompleteMultipartUploadResponse);
+  rpc VerifyCourseAccess(VerifyCourseAccessRequest) returns (VerifyCourseAccessResponse);
+  rpc UpdateVideoInfo(UpdateVideoInfoRequest) returns (UpdateVideoInfoResponse);
+  rpc GetCourseVideoPlayUrl(GetCourseVideoPlayUrlRequest) returns (GetCourseVideoPlayUrlResponse);
+  rpc UpdateCoverImage(UpdateCoverImageRequest) returns (UpdateCoverImageResponse);
+  rpc GetCourseCoverImageUrl(GetCourseCoverImageUrlRequest) returns (GetCourseCoverImageUrlResponse);
+  rpc GetCourseCount(google.protobuf.Empty) returns (GetCourseCountResponse);
+  rpc GetMyPublishedCourses(GetMyPublishedCoursesRequest) returns (GetMyPublishedCoursesResponse);
+  rpc GetMyPurchasedCourses(GetMyPurchasedCoursesRequest) returns (GetMyPurchasedCoursesResponse);
+  
+  // 课程分类关系相关RPC
+  rpc BindCourseCategories(BindCourseCategoriesRequest) returns (BindCourseCategoriesResponse); 
+  rpc RebindCourseCategories(RebindCourseCategoriesRequest) returns (RebindCourseCategoriesResponse);
+  rpc GetCategoriesByCourseID(GetCategoriesByCourseIDRequest) returns (GetCategoriesByCourseIDResponse);
+}

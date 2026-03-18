@@ -1,0 +1,59 @@
+/* 全局重置 Menu 水平布局的默认样式 */
+.custom-menu {
+  /* 去掉默认底部边框 */
+  border-bottom: none !important;
+}
+
+/* 菜单项容器：调整间距 + 统一设置16px字体大小【核心新增】 */
+.custom-menu .ant-menu-item {
+  /* 菜单项之间的间距 */
+  margin: 0 0px !important;
+  /* 圆角（胶囊状） */
+  border-radius: 999px !important;
+  /* 菜单项内边距 */
+  padding: 0 15px !important;
+  /* 菜单项高度 */
+  height: 32px !important;
+  /* 文字垂直居中 */
+  line-height: 32px !important;
+  /* 全局菜单项字体设置为16px */
+  font-size: 16px !important;
+}
+
+/* 选中项样式：绿色背景+白色文字 + 粗体【核心新增】 */
+.custom-menu .ant-menu-item-selected {
+  /* 图中绿色（可根据需求调整色值） */
+  background-color: #43c073 !important;
+  color: #fff !important;
+  /* ✅ 选中项字体加粗（700为标准粗体） */
+  font-weight: 700 !important;
+
+}
+
+/* 未选中项样式：默认文字色 */
+.custom-menu .ant-menu-item:not(.ant-menu-item-selected) {
+  color: #333 !important;
+}
+
+/* 鼠标 hover 未选中项时的样式（可选） */
+.custom-menu .ant-menu-item:not(.ant-menu-item-selected):hover {
+  background-color: #eefaf3 !important;
+  color: #43c073 !important;
+}
+
+/* 分隔符样式 */
+.divider {
+  width: 1px;
+  height: 16px;
+  background-color: #ccc;
+}
+
+/* 去掉 Menu 组件的伪元素样式, 用于不显示下划线 */
+.custom-menu *::after,
+.custom-menu *::before {
+  border-bottom: none !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  box-shadow: none !important;
+}

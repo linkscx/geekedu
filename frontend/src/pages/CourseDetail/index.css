@@ -1,0 +1,16 @@
+/* 自定义Menu选中状态样式 */
+.detail-menu .ant-menu-item-selected,
+.detail-menu .ant-menu-submenu-selected>.ant-menu-submenu-title {
+  color: #43c073 !important;
+}
+
+.detail-menu .ant-menu-item-selected::after {
+  border-bottom-color: #43c073 !important;
+  border-bottom-width: 4px !important;
+}
+
+/* 子菜单选中状态 */
+.detail-menu .ant-menu-item-selected>a,
+.detail-menu .ant-menu-submenu-selected>.ant-menu-submenu-title>a {
+  color: #43c073 !important;
+}

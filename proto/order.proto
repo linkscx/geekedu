@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package order;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "proto/order";
+
+// Order 订单
+message Order {
+  int32 id = 1;
+  string order_number = 2;
+  int32 user_id = 3;
+  int32 course_id = 4;
+  int32 duration = 5;
+  double amount = 6;
+  int32 status = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  google.protobuf.Timestamp deleted_at = 10;
+}
+
+// CreateOrderRequest 创建订单请求
+message CreateOrderRequest {
+  int32 user_id = 1;
+  int32 course_id = 2;
+  int32 duration = 3;
+  double amount = 4;
+}
+
+// CreateOrderResponse 创建订单响应
+message CreateOrderResponse {
+  string order_number = 1;
+}
+
+// PayOrderRequest 支付订单请求
+message PayOrderRequest {
+  string order_number = 1;
+}
+
+// PayOrderResponse 支付订单响应
+message PayOrderResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// GetOrderDetailRequest 获取订单详情请求
+message GetOrderDetailRequest {
+  string order_number = 1;
+}
+
+// GetOrderDetailResponse 获取订单详情响应
+message GetOrderDetailResponse {
+  int32 user_id = 1;
+  int32 course_id = 2;
+  int32 duration = 3;
+  double amount = 4;
+  int32 status = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+service OrderService {
+  rpc CreateOrder (CreateOrderRequest) returns (CreateOrderResponse);  
+  rpc PayOrder (PayOrderRequest) returns (PayOrderResponse);
+  rpc GetOrderDetail (GetOrderDetailRequest) returns (GetOrderDetailResponse);
+}
