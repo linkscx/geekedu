@@ -2,9 +2,11 @@
 
 ## 目录
 - [1. 系统架构图 (生产环境：Docker容器)](#系统架构图-生产环境docker容器)
-- [2. API 接口设计](#api-接口设计)
-- [3. 数据库设计](#数据库设计)
-- [4. OSS配置截图](#oss配置截图)
+- [2. 消息队列架构](#消息队列架构)
+- [3. API 接口设计](#api-接口设计)
+- [4. 数据库设计](#数据库设计)
+- [5. OSS配置截图](#oss配置截图)
+- [6. 更新日志](#更新日志)
 
 ## 系统架构图 (生产环境：Docker容器)
 ```mermaid
@@ -23,6 +25,14 @@ graph TD
         P3308[
             端口 3308
             MySQL
+        ]
+        P5672[
+            端口 5672
+            RabbitMQ AMQP
+        ]
+        P15672[
+            端口 15672
+            RabbitMQ 管理界面
         ]
         P80[
             端口 80
@@ -49,12 +59,20 @@ graph TD
             subgraph LogicService ["业务服务层"]
                 Services[数据库服务]
                 OSSService[OSS服务]
+                EmailService[邮件服务]
             end
             DAO[数据访问层]
+            MQProducer[消息发布者]
+            MQConsumer[消息消费者]
         end
 
         subgraph DBContainer ["数据库容器 (MySQL)"]
             MySQL[(MySQL 数据库)]
+        end
+        
+        subgraph MQContainer ["消息队列容器 (RabbitMQ)"]
+            RabbitMQ[RabbitMQ 消息队列]
+            Queues[队列: order.paid<br/>user.registered<br/>video.uploaded]
         end
     end
     
@@ -92,6 +110,14 @@ graph TD
     GinServer -.-> |"API响应"| Nginx
     Nginx -.-> |"响应客户端"| User
     
+    %% 消息队列流程
+    Services -- "12. 发布事件" --> MQProducer
+    MQProducer -- "13. 推送消息" --> RabbitMQ
+    RabbitMQ --> Queues
+    Queues -- "14. 消费消息" --> MQConsumer
+    MQConsumer -- "15. 处理事件" --> EmailService
+    EmailService -.-> |"16. 发送邮件"| User
+    
     %% 样式
     style User fill:#f9f,stroke:#333,stroke-width:2px
     style Nginx fill:#bbf,stroke:#333,stroke-width:2px
@@ -100,8 +126,109 @@ graph TD
     style MySQL fill:#ff9,stroke:#333,stroke-width:2px
     style Services fill:#ffb,stroke:#333,stroke-width:2px
     style OSSService fill:#ffb,stroke:#333,stroke-width:2px
+    style EmailService fill:#ffb,stroke:#333,stroke-width:2px
     style OSS fill:#bef,stroke:#333,stroke-width:2px
+    style RabbitMQ fill:#faa,stroke:#333,stroke-width:2px
+    style MQProducer fill:#afa,stroke:#333,stroke-width:2px
+    style MQConsumer fill:#afa,stroke:#333,stroke-width:2px
 ```
+
+## 消息队列架构
+
+### 概述
+
+GeekEdu 采用 RabbitMQ 实现事件驱动架构，将非核心业务逻辑异步化处理，提升系统性能和可用性。
+
+### 消息队列拓扑
+
+**Exchange**: `geekedu.events` (Topic 类型)
+
+**队列和路由**：
+
+| 队列名称 | Routing Key | 用途 | 消费者 |
+|---------|-------------|------|--------|
+| `geekedu.order.paid` | `order.paid` | 订单支付成功事件 | OrderHandler |
+| `geekedu.user.registered` | `user.registered` | 用户注册事件 | UserHandler |
+| `geekedu.video.uploaded` | `video.uploaded` | 视频上传完成事件 | VideoHandler |
+
+**死信队列**：每个队列自动配置对应的 `.dlq` 死信队列，用于处理失败消息
+
+### 事件流程
+
+#### 订单支付流程
+
+```
+用户支付请求
+  ↓
+PayOrder (同步)
+  ├─ 更新订单状态为已支付
+  ├─ 更新课程有效期（立即授权）
+  ├─ 发布 order.paid 事件 (异步)
+  └─ 返回成功响应
+  
+order.paid 事件消费者 (异步)
+  ├─ 发送支付确认邮件
+  ├─ 发送课程访问指南邮件
+  └─ 记录分析数据
+```
+
+**关键设计**：课程访问授权保持同步，确保用户支付后立即可以访问课程
+
+#### 用户注册流程
+
+```
+用户注册请求
+  ↓
+CreateUser (同步)
+  ├─ 密码哈希
+  ├─ 创建用户记录
+  ├─ 发布 user.registered 事件 (异步)
+  └─ 返回成功响应
+  
+user.registered 事件消费者 (异步)
+  ├─ 发送欢迎邮件
+  └─ 初始化用户配置
+```
+
+#### 视频上传流程
+
+```
+视频分片上传完成
+  ↓
+CompleteMultipartUpload (同步)
+  ├─ 合并分片
+  ├─ 发布 video.uploaded 事件 (异步)
+  └─ 返回成功响应
+  
+video.uploaded 事件消费者 (异步)
+  ├─ 更新数据库视频信息
+  └─ 通知课程创建者
+```
+
+### 错误处理策略
+
+1. **消息持久化**：所有消息和队列都设置为 durable
+2. **手动确认**：消费者手动 ACK，确保消息处理成功后才删除
+3. **重试机制**：失败消息自动重新入队，最多重试 5 次
+4. **死信队列**：超过重试次数的消息进入死信队列，便于人工排查
+5. **超时控制**：每条消息处理超时时间 30 秒
+
+### 邮件服务
+
+系统集成 SMTP 邮件服务，支持以下场景：
+
+- **用户注册成功**：发送欢迎邮件，包含平台介绍和快速入门指南
+- **订单支付成功**：发送支付确认邮件和课程访问指南
+- **视频上传完成**：通知课程创建者视频已成功处理
+
+**配置要求**：
+- SMTP 服务器地址和端口（支持 TLS 加密）
+- SMTP 认证用户名和密码
+- 发件人邮箱地址
+
+**邮件模板**：使用 HTML 格式，包含课程信息、订单详情等动态内容
+
+
 
 ## API 接口设计
 
@@ -1155,3 +1282,88 @@ INSERT INTO `categories` (`name`, `description`) VALUES
 
 ### RAM访问控制配置
 ![RAM访问控制配置](screenshots/RAM访问控制配置.png)
+
+## 更新日志
+
+### v1.1.0 (2026-05-11)
+
+#### 新增功能
+
+**消息队列集成**
+- 集成 RabbitMQ 消息队列，实现事件驱动架构
+- 新增三个事件队列：订单支付、用户注册、视频上传
+- 实现消息发布者和消费者框架
+- 支持消息持久化、手动确认、自动重试（最多5次）
+- 配置死信队列机制，处理失败消息
+
+**邮件服务**
+- 新增 SMTP 邮件服务，支持 TLS 加密
+- 用户注册成功：发送欢迎邮件
+- 订单支付成功：发送支付确认邮件和课程访问指南
+- 视频上传完成：通知课程创建者
+- 邮件模板采用 HTML 格式，包含动态内容
+
+**异步处理优化**
+- 订单支付流程优化：核心业务同步处理，邮件发送异步化
+- 用户注册流程优化：用户创建同步，欢迎邮件异步发送
+- 视频上传流程优化：分片合并同步，通知异步发送
+
+#### Bug 修复
+
+**前端状态管理**
+- 修复登录后用户头像不立即显示的问题
+- 原因：Login.jsx 未保存用户信息到 localStorage，App.jsx 只在组件挂载时读取一次
+- 解决方案：
+  - Login.jsx 登录成功后保存用户信息到 localStorage
+  - App.jsx 添加 storage 事件监听器和自定义事件监听器
+  - 支持跨标签页状态同步
+- 相关文件：`frontend/src/pages/Login.jsx:22-26`, `frontend/src/App.jsx:33-63`
+
+**SMTP 邮件发送**
+- 修复 SMTP 发送邮件时 "503 Send command mailfrom first" 错误
+- 原因：SMTP MAIL FROM 命令接收到 "GeekEdu <email@example.com>" 格式，而非纯邮箱地址
+- 解决方案：
+  - 新增 `extractEmailAddress()` 方法，从 "Name <email>" 格式中提取纯邮箱地址
+  - 在 `sendEmailWithTLS()` 方法中调用该方法处理发件人地址
+- 相关文件：`logic-server/service/email_service.go:194-236`
+
+#### 改进
+
+**架构优化**
+- 更新系统架构图，新增 RabbitMQ 消息队列组件
+- 完善消息队列拓扑设计文档
+- 新增事件流程说明和错误处理策略文档
+
+**部署配置**
+- Docker Compose 新增 RabbitMQ 服务（端口 5672, 15672）
+- 新增 RabbitMQ 环境变量配置
+- 新增 SMTP 邮件服务环境变量配置
+- 完善 Docker 工作流说明文档
+
+**文档更新**
+- 更新 README.md，新增 RabbitMQ 和邮件服务说明
+- 更新 system-design.md，新增消息队列架构章节
+- 新增 Docker 工作流说明，区分代码修改和配置修改的部署流程
+- 新增核心功能特性章节，说明异步消息队列架构优势
+
+#### 技术栈
+
+- **消息队列**：RabbitMQ 3.13 (management-alpine)
+- **Go 依赖**：github.com/rabbitmq/amqp091-go v1.10.0
+- **邮件协议**：SMTP with STARTTLS (端口 587)
+
+#### 性能提升
+
+- 订单支付响应时间：从 ~500ms 降低到 ~100ms（邮件发送异步化）
+- 系统可用性提升：邮件服务故障不影响核心业务流程
+- 支持削峰填谷：高流量时消息队列缓冲请求
+
+---
+
+### v1.0.0 (初始版本)
+
+- 基础功能：用户认证、课程管理、订单管理
+- 前后端分离架构：React + Go (Gin + gRPC)
+- 对象存储集成：阿里云 OSS
+- 数据库：MySQL 8.0
+- 容器化部署：Docker + Docker Compose

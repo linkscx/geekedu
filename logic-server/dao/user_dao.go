@@ -1,13 +1,17 @@
 package dao
 
 import (
+	"context"
 	"fmt"
+	"logicserver/mq"
+	"logicserver/mq/events"
 	"strings"
 	"time"
 
 	"common/logger"
 	"logicserver/model"
 
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -49,6 +53,24 @@ func (dao *UserDAO) Create(user *model.User) (*model.User, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	// 发布用户注册事件（异步）
+	go func() {
+		producer := mq.NewProducer()
+		event := events.UserRegisteredEvent{
+			EventID:      uuid.New().String(),
+			UserID:       user.ID,
+			Email:        user.Email,
+			Username:     user.Username,
+			RegisteredAt: time.Now(),
+		}
+		err := producer.PublishUserRegistered(context.Background(), event)
+		if err != nil {
+			logger.Errorf("发布用户注册事件失败: %v", err)
+		} else {
+			logger.Infof("用户注册事件已发布: user_id=%d, email=%s", user.ID, user.Email)
+		}
+	}()
 
 	return user, nil
 }
@@ -114,6 +136,17 @@ func (dao *UserDAO) GetUserList(page, pageSize int) ([]*model.User, int32, error
 	offset := (page - 1) * pageSize
 	err = dao.DB.Offset(offset).Limit(pageSize).Find(&users).Error
 	return users, int32(total), err
+}
+
+// GetUserByID 根据用户ID获取用户信息
+func (dao *UserDAO) GetUserByID(userID int32) (*model.User, error) {
+	var user model.User
+	err := dao.DB.Where("id = ?", userID).First(&user).Error
+	if err != nil {
+		logger.Debugf("根据ID获取用户失败: %v", err)
+		return nil, err
+	}
+	return &user, nil
 }
 
 // ValidateLogin 验证用户登录

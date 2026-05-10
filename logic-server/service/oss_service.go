@@ -6,12 +6,15 @@ import (
 	"encoding/json"
 	"errors"
 	"logicserver/model"
+	"logicserver/mq"
+	"logicserver/mq/events"
 	"os"
 	"strconv"
 	"time"
 
 	"github.com/aliyun/alibabacloud-oss-go-sdk-v2/oss"
 	"github.com/aliyun/alibabacloud-oss-go-sdk-v2/oss/credentials"
+	"github.com/google/uuid"
 )
 
 // OSSService 处理与对象存储服务相关的操作
@@ -188,6 +191,25 @@ func (s *OSSService) CompleteMultipartUpload(
 	logger.Debugf("Key:      %s\n", oss.ToString(completeResult.Key))
 	logger.Debugf("ETag:     %s\n", oss.ToString(completeResult.ETag))
 	logger.Debugf("Status:   %s\n", completeResult.Status)
+
+	// 发布视频上传事件（异步）
+	go func() {
+		producer := mq.NewProducer()
+		event := events.VideoUploadedEvent{
+			EventID:    uuid.New().String(),
+			CourseID:   courseID,
+			ObjectName: objectName,
+			UploadID:   uploadId,
+			FileSize:   0, // 可以从 OSS 获取文件大小，这里暂时设为 0
+			UploadedAt: time.Now(),
+		}
+		err := producer.PublishVideoUploaded(context.Background(), event)
+		if err != nil {
+			logger.Errorf("发布视频上传事件失败: %v", err)
+		} else {
+			logger.Infof("视频上传事件已发布: course_id=%d, object_name=%s", courseID, objectName)
+		}
+	}()
 
 	return nil
 }

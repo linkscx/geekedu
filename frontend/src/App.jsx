@@ -31,16 +31,35 @@ function App() {
 
   // 获取本地存储的用户邮箱信息和角色信息
   useEffect(() => {
-    const userInfoStr = localStorage.getItem('userInfo');
-    if (userInfoStr) {
-      try {
-        const userInfo = JSON.parse(userInfoStr);
-        setUserEmail(userInfo.email || '');
-        setIsAdmin(userInfo.role === 1);
-      } catch (error) {
-        console.error('解析用户信息失败:', error);
+    const loadUserInfo = () => {
+      const userInfoStr = localStorage.getItem('userInfo');
+      if (userInfoStr) {
+        try {
+          const userInfo = JSON.parse(userInfoStr);
+          setUserEmail(userInfo.email || '');
+          setIsAdmin(userInfo.role === 1);
+        } catch (error) {
+          console.error('解析用户信息失败:', error);
+        }
+      } else {
+        setUserEmail('');
+        setIsAdmin(false);
       }
-    }
+    };
+
+    // 初始加载
+    loadUserInfo();
+
+    // 监听 storage 事件（跨标签页同步）
+    window.addEventListener('storage', loadUserInfo);
+
+    // 监听自定义事件（同一页面内的更新）
+    window.addEventListener('userInfoChanged', loadUserInfo);
+
+    return () => {
+      window.removeEventListener('storage', loadUserInfo);
+      window.removeEventListener('userInfoChanged', loadUserInfo);
+    };
   }, []);
 
   // 侧边栏菜单配置项（路由映射）, 区分普通用户和管理员菜单

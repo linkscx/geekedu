@@ -17,10 +17,17 @@ function Login() {
         message.success('登录成功');
         // 登录成功后, 获取用户信息并判断角色, 导航到不同页面
         const userInfo = await api.get('/user/profile');
+
+        // 保存用户信息到 localStorage
+        localStorage.setItem('userInfo', JSON.stringify(userInfo.data));
+
+        // 触发自定义事件，通知 App.jsx 更新用户信息
+        window.dispatchEvent(new Event('userInfoChanged'));
+
         if (userInfo.data.role === 1) {
           navigate('/admin');
         } else {
-          navigate('/');
+          navigate('/courses');
         }
       } else {
         message.error(response.msg || '登录失败');

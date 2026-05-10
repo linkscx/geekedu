@@ -3,24 +3,35 @@ package server
 import (
 	"common/logger"
 	"context"
+	"logicserver/dao"
 	"logicserver/model"
+	"logicserver/mq"
+	"logicserver/mq/events"
 	"logicserver/service"
 	order_pb "proto/order"
+	"time"
 
 	"github.com/golang/protobuf/ptypes/timestamp"
+	"github.com/google/uuid"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // OrderServer 实现订单相关的gRPC服务
 type OrderServer struct {
 	orderService *service.OrderService
+	userDAO      *dao.UserDAO
+	courseDAO    *dao.CourseDAO
+	mqProducer   *mq.Producer
 	order_pb.UnimplementedOrderServiceServer
 }
 
 // NewOrderServer 创建一个新的OrderServer实例
-func NewOrderServer(orderService *service.OrderService) *OrderServer {
+func NewOrderServer(orderService *service.OrderService, userDAO *dao.UserDAO, courseDAO *dao.CourseDAO, mqProducer *mq.Producer) *OrderServer {
 	return &OrderServer{
 		orderService: orderService,
+		userDAO:      userDAO,
+		courseDAO:    courseDAO,
+		mqProducer:   mqProducer,
 	}
 }
 
@@ -84,6 +95,52 @@ func (s *OrderServer) PayOrder(
 		return nil, err
 	}
 	logger.Debugf("用户课程有效期更新成功, UserID=%d, CourseID=%d, Duration=%d", userID, courseID, duration)
+
+	// 发布订单支付事件（异步）
+	go func() {
+		// 获取订单详情
+		order, err := s.orderService.GetOrderDetail(req.OrderNumber)
+		if err != nil {
+			logger.Errorf("获取订单详情失败，无法发布事件: %v", err)
+			return
+		}
+
+		// 获取用户信息
+		user, err := s.userDAO.GetUserByID(userID)
+		if err != nil {
+			logger.Errorf("获取用户信息失败，无法发布事件: %v", err)
+			return
+		}
+
+		// 获取课程信息
+		course, err := s.courseDAO.GetCourseByID(courseID)
+		if err != nil {
+			logger.Errorf("获取课程信息失败，无法发布事件: %v", err)
+			return
+		}
+
+		// 构建事件
+		event := events.OrderPaidEvent{
+			EventID:     uuid.New().String(),
+			OrderNumber: req.OrderNumber,
+			UserID:      userID,
+			CourseID:    courseID,
+			Amount:      order.Amount,
+			Duration:    duration,
+			PaidAt:      time.Now(),
+			UserEmail:   user.Email,
+			CourseName:  course.Title,
+		}
+
+		// 发布事件
+		err = s.mqProducer.PublishOrderPaid(context.Background(), event)
+		if err != nil {
+			logger.Errorf("发布订单支付事件失败: %v", err)
+			// 不影响主流程，仅记录日志
+		} else {
+			logger.Infof("订单支付事件已发布: order_number=%s", req.OrderNumber)
+		}
+	}()
 
 	// 返回支付订单的响应
 	return &order_pb.PayOrderResponse{
