@@ -1,0 +1,21 @@
+# 环境变量文件（使用 deploy/.env 统一配置）
+.env
+.env.local
+
+# 编译生成的二进制文件
+logic-server
+
+# Go 测试覆盖率文件
+*.out
+coverage.txt
+
+# IDE 配置文件
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# 临时文件
+*.log
+*.tmp
