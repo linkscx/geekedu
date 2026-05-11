@@ -64,11 +64,16 @@ services:
       SMTP_USER: ${SMTP_USER}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       SMTP_FROM: ${SMTP_FROM}
+      OpenAI_API_KEY: ${OpenAI_API_KEY}
+      OpenAI_API_URL: ${OpenAI_API_URL}
+      OpenAI_API_MODEL: ${OpenAI_API_MODEL}
     ports:
       - "8081:8080"
     depends_on:
       - mysql
       - rabbitmq
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - app-network
 
