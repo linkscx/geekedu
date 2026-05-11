@@ -72,8 +72,16 @@ func AdminAuth() gin.HandlerFunc {
 			return
 		}
 
-		// 检查用户角色是否为管理员(role=1)
-		if role.(int8) != 1 {
+		// 安全的类型断言，检查用户角色是否为管理员(role=1)
+		roleInt8, ok := role.(int8)
+		if !ok {
+			logger.Errorf("角色类型断言失败，期望 int8，实际类型: %T", role)
+			utils.InternalError(c, "角色类型错误")
+			c.Abort()
+			return
+		}
+
+		if roleInt8 != 1 {
 			utils.Forbidden(c, "需要管理员权限")
 			c.Abort()
 			return

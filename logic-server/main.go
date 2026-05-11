@@ -10,6 +10,7 @@ import (
 	"logicserver/mq/handlers"
 	"logicserver/server"
 	"logicserver/service"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -153,32 +154,68 @@ func initDependencies(db *gorm.DB) *AppDependencies {
 func startConsumers(deps *AppDependencies) {
 	ctx := context.Background()
 
-	// 订单支付事件消费者
-	orderHandler := handlers.NewOrderHandler(deps.EmailService)
-	orderConsumer := mq.NewConsumer(mq.QueueOrderPaid, orderHandler.HandleOrderPaid)
-	go func() {
-		if err := orderConsumer.Start(ctx); err != nil {
-			logger.Errorf("订单消费者启动失败: %v", err)
-		}
-	}()
+	// 定义消费者配置
+	consumers := []struct {
+		name    string
+		queue   string
+		handler mq.MessageHandler
+	}{
+		{
+			name:    "订单支付事件消费者",
+			queue:   mq.QueueOrderPaid,
+			handler: handlers.NewOrderHandler(deps.EmailService).HandleOrderPaid,
+		},
+		{
+			name:    "用户注册事件消费者",
+			queue:   mq.QueueUserRegistered,
+			handler: handlers.NewUserHandler(deps.EmailService).HandleUserRegistered,
+		},
+		{
+			name:    "视频上传事件消费者",
+			queue:   mq.QueueVideoUploaded,
+			handler: handlers.NewVideoHandler(deps.CourseDAO).HandleVideoUploaded,
+		},
+	}
 
-	// 用户注册事件消费者
-	userHandler := handlers.NewUserHandler(deps.EmailService)
-	userConsumer := mq.NewConsumer(mq.QueueUserRegistered, userHandler.HandleUserRegistered)
-	go func() {
-		if err := userConsumer.Start(ctx); err != nil {
-			logger.Errorf("用户消费者启动失败: %v", err)
-		}
-	}()
-
-	// 视频上传事件消费者
-	videoHandler := handlers.NewVideoHandler(deps.CourseDAO)
-	videoConsumer := mq.NewConsumer(mq.QueueVideoUploaded, videoHandler.HandleVideoUploaded)
-	go func() {
-		if err := videoConsumer.Start(ctx); err != nil {
-			logger.Errorf("视频消费者启动失败: %v", err)
-		}
-	}()
+	// 启动所有消费者，带重试机制
+	for _, cfg := range consumers {
+		go startConsumerWithRetry(ctx, cfg.name, cfg.queue, cfg.handler)
+	}
 
 	logger.Info("所有消息消费者已启动")
+}
+
+// startConsumerWithRetry 启动消费者并在失败时自动重试
+func startConsumerWithRetry(ctx context.Context, name, queue string, handler mq.MessageHandler) {
+	maxRetries := 5
+	retryDelay := 5 * time.Second
+
+	for attempt := 1; attempt <= maxRetries; attempt++ {
+		consumer := mq.NewConsumer(queue, handler)
+		logger.Infof("启动 %s (尝试 %d/%d)", name, attempt, maxRetries)
+
+		err := consumer.Start(ctx)
+		if err == nil {
+			// 正常退出（通常是 context 取消）
+			logger.Infof("%s 正常停止", name)
+			return
+		}
+
+		// 启动失败，记录错误
+		logger.Errorf("%s 启动失败 (尝试 %d/%d): %v", name, attempt, maxRetries, err)
+
+		// 检查是否是 context 取消
+		if ctx.Err() != nil {
+			logger.Infof("%s 停止重试（context 已取消）", name)
+			return
+		}
+
+		// 如果还有重试次数，等待后重试
+		if attempt < maxRetries {
+			logger.Infof("%s 将在 %v 后重试", name, retryDelay)
+			time.Sleep(retryDelay)
+		} else {
+			logger.Errorf("%s 达到最大重试次数，停止重试", name)
+		}
+	}
 }

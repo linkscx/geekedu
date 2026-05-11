@@ -134,8 +134,16 @@ func (a *UserController) Profile(c *gin.Context) {
 
 	logger.Debugf("获取用户信息，用户ID: %v, 类型%T", userID, userID)
 
+	// 安全的类型断言
+	userIDInt32, ok := userID.(int32)
+	if !ok {
+		logger.Errorf("用户ID类型断言失败，期望 int32，实际类型: %T", userID)
+		utils.InternalError(c, "用户ID类型错误")
+		return
+	}
+
 	// 获取用户信息
-	user, err := a.UserClient.GetUserByID(c.Request.Context(), userID.(int32))
+	user, err := a.UserClient.GetUserByID(c.Request.Context(), userIDInt32)
 	if err != nil {
 		logger.Debugf("获取用户信息失败: %v", err)
 		utils.InternalError(c, "获取用户信息失败")

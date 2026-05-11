@@ -21,7 +21,11 @@ type EmailService struct {
 
 // NewEmailService 创建邮件服务实例
 func NewEmailService() *EmailService {
-	port, _ := strconv.Atoi(os.Getenv("SMTP_PORT"))
+	port, err := strconv.Atoi(os.Getenv("SMTP_PORT"))
+	if err != nil {
+		port = 587 // 使用默认端口（STARTTLS）
+		logger.Warnf("SMTP_PORT 解析失败，使用默认端口 587: %v", err)
+	}
 	return &EmailService{
 		smtpHost:     os.Getenv("SMTP_HOST"),
 		smtpPort:     port,
