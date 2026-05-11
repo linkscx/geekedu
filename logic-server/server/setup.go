@@ -8,6 +8,7 @@ import (
 	category_pb "proto/category"
 	course_pb "proto/course"
 	order_pb "proto/order"
+	question_pb "proto/question"
 	user_pb "proto/user"
 
 	"google.golang.org/grpc"
@@ -19,6 +20,7 @@ type AppDependencies interface {
 	GetCourseServer() *CourseServer
 	GetOrderServer() *OrderServer
 	GetCategoryServer() *CategoryServer
+	GetQuestionServer() *QuestionServer
 }
 
 // SetupGrpcServer 设置并启动gRPC服务器
@@ -54,6 +56,8 @@ func SetupGrpcServer(deps AppDependencies) {
 	order_pb.RegisterOrderServiceServer(grpcServerIns, deps.GetOrderServer())
 	// 注册Category服务
 	category_pb.RegisterCategoryServiceServer(grpcServerIns, deps.GetCategoryServer())
+	// 注册Question服务
+	question_pb.RegisterQuestionServiceServer(grpcServerIns, deps.GetQuestionServer())
 
 	// 启动gRPC服务器
 	if err := grpcServerIns.Serve(lis); err != nil {

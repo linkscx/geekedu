@@ -18,12 +18,14 @@ type AppDependencies struct {
 	CourseClient   *client.CourseClient
 	OrderClient    *client.OrderClient
 	CategoryClient *client.CategoryClient
+	QuestionClient *client.QuestionClient
 
 	// 控制器
 	userController     *controllers.UserController
 	courseController   *controllers.CourseController
 	orderController    *controllers.OrderController
 	categoryController *controllers.CategoryController
+	questionController *controllers.QuestionController
 }
 
 // GetUserController 获取用户控制器
@@ -56,6 +58,14 @@ func (d *AppDependencies) GetCategoryController() *controllers.CategoryControlle
 		d.categoryController = controllers.NewCategoryController(d.CategoryClient)
 	}
 	return d.categoryController
+}
+
+// GetQuestionController 获取题目控制器
+func (d *AppDependencies) GetQuestionController() *controllers.QuestionController {
+	if d.questionController == nil {
+		d.questionController = controllers.NewQuestionController(d.QuestionClient, d.CourseClient)
+	}
+	return d.questionController
 }
 
 func main() {
@@ -96,11 +106,14 @@ func initDependencies(conn *grpc.ClientConn) *AppDependencies {
 	orderClient := client.NewOrderClient(conn)
 	// 创建Category客户端
 	categoryClient := client.NewCategoryClient(conn)
+	// 创建Question客户端
+	questionClient := client.NewQuestionClient(conn)
 
 	return &AppDependencies{
 		UserClient:     userClient,
 		CourseClient:   courseClient,
 		OrderClient:    orderClient,
 		CategoryClient: categoryClient,
+		QuestionClient: questionClient,
 	}
 }

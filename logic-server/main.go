@@ -26,6 +26,7 @@ type AppDependencies struct {
 	OrderDAO    *dao.OrderDAO
 	ExpiryDAO   *dao.ExpiryDAO
 	CategoryDAO *dao.CategoryDAO
+	QuestionDAO *dao.QuestionDAO
 
 	// 业务逻辑服务Service
 	UserService     *service.UserService
@@ -34,6 +35,7 @@ type AppDependencies struct {
 	OSSService      *service.OSSService
 	CategoryService *service.CategoryService
 	EmailService    *service.EmailService
+	QuestionService *service.QuestionService
 
 	// 消息队列
 	MQProducer *mq.Producer
@@ -43,6 +45,7 @@ type AppDependencies struct {
 	CourseServer   *server.CourseServer
 	OrderServer    *server.OrderServer
 	CategoryServer *server.CategoryServer
+	QuestionServer *server.QuestionServer
 }
 
 // GetUserServer 获取UserServer实例
@@ -75,6 +78,14 @@ func (d *AppDependencies) GetCategoryServer() *server.CategoryServer {
 		d.CategoryServer = server.NewCategoryServer(d.CategoryService)
 	}
 	return d.CategoryServer
+}
+
+// GetQuestionServer 获取QuestionServer实例
+func (d *AppDependencies) GetQuestionServer() *server.QuestionServer {
+	if d.QuestionServer == nil {
+		d.QuestionServer = server.NewQuestionServer(d.QuestionService)
+	}
+	return d.QuestionServer
 }
 
 func main() {
@@ -115,6 +126,7 @@ func initDependencies(db *gorm.DB) *AppDependencies {
 	orderDAO := dao.NewOrderDAO(db)
 	expiryDAO := dao.NewExpiryDAO(db)
 	categoryDAO := dao.NewCategoryDAO(db)
+	questionDAO := dao.NewQuestionDAO(db)
 
 	// 初始化服务
 	userService := service.NewUserService(userDAO)
@@ -123,6 +135,7 @@ func initDependencies(db *gorm.DB) *AppDependencies {
 	orderService := service.NewOrderService(orderDAO, expiryDAO)
 	categoryService := service.NewCategoryService(categoryDAO)
 	emailService := service.NewEmailService()
+	questionService := service.NewQuestionService(questionDAO)
 
 	// 初始化消息队列生产者
 	mqProducer := mq.NewProducer()
@@ -136,6 +149,7 @@ func initDependencies(db *gorm.DB) *AppDependencies {
 		OrderDAO:    orderDAO,
 		ExpiryDAO:   expiryDAO,
 		CategoryDAO: categoryDAO,
+		QuestionDAO: questionDAO,
 
 		// service
 		UserService:     userService,
@@ -144,6 +158,7 @@ func initDependencies(db *gorm.DB) *AppDependencies {
 		OrderService:    orderService,
 		CategoryService: categoryService,
 		EmailService:    emailService,
+		QuestionService: questionService,
 
 		// mq
 		MQProducer: mqProducer,

@@ -12,6 +12,7 @@ import CourseDetail from '../pages/CourseDetail';
 import Payment from '../pages/Payment';
 import MyPublished from '../pages/MyPublished';
 import MyCourses from '../pages/MyCourses';
+import AdminQuestions from '../pages/AdminQuestions';
 import api from '../utils/api';
 
 // 受保护的路由组件
@@ -120,6 +121,9 @@ const router = createBrowserRouter([
         children: [
           {
             index: true, element: <MyPublished />
+          },
+          {
+            path: 'questions/:course_id', element: <AdminQuestions />
           },
         ]
       },

@@ -16,6 +16,7 @@ type AppDependencies interface {
 	GetCourseController() *controllers.CourseController
 	GetOrderController() *controllers.OrderController
 	GetCategoryController() *controllers.CategoryController
+	GetQuestionController() *controllers.QuestionController
 }
 
 // SetupRouter 配置所有路由
@@ -30,6 +31,7 @@ func SetupRouter(deps AppDependencies) *gin.Engine {
 	courseController := deps.GetCourseController()
 	orderController := deps.GetOrderController()
 	categoryController := deps.GetCategoryController()
+	questionController := deps.GetQuestionController()
 
 	//TODO 健康检查
 	r.GET("/health", func(c *gin.Context) {
@@ -86,6 +88,8 @@ func SetupRouter(deps AppDependencies) *gin.Engine {
 				{
 					// 获取用户已购买课程
 					courseGroup.GET("/purchased", courseController.GetMyPurchasedCourses)
+					// 根据课程ID获取题目列表（需要购买课程或是课程拥有者）
+					courseGroup.GET("/:course_id/questions", questionController.GetQuestionsByCourseID)
 				}
 
 				// 订单相关路由
@@ -179,6 +183,23 @@ func SetupRouter(deps AppDependencies) *gin.Engine {
 						categoryGroup.DELETE("/:id", categoryController.DeleteCategory)
 						// 根据课程ID获取分类
 						categoryGroup.GET("/by-course/:course_id", courseController.GetCategoriesByCourseID)
+					}
+
+					// 题目相关路由
+					questionGroup := admin.Group("/questions")
+					{
+						// 创建题目
+						questionGroup.POST("", questionController.CreateQuestion)
+						// 更新题目
+						questionGroup.PUT("", questionController.UpdateQuestion)
+						// 删除题目
+						questionGroup.DELETE("/:id", questionController.DeleteQuestion)
+						// 获取题目详情
+						questionGroup.GET("/:id", questionController.GetQuestionByID)
+						// 获取题目列表
+						questionGroup.GET("", questionController.ListQuestions)
+						// AI生成题目
+						questionGroup.POST("/ai-generate", questionController.AIGenerateQuestions)
 					}
 				}
 			}

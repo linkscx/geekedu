@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined } from '@ant-design/icons';
 import { Button, Table, message } from 'antd';
+import { useNavigate } from 'react-router-dom';
 import CreateOrEditCourseModal from '../../components/CreateOrEditCourseModal';
 import api from '../../utils/api';
 
 const MyPublished = () => {
+  const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const [originCourseID, setOriginCourseID] = useState(0);
   const [courses, setCourses] = useState([]);
@@ -89,6 +91,7 @@ const MyPublished = () => {
           </Button>
           <Button
             danger
+            style={{ marginRight: 8 }}
             onClick={() => {
               if (window.confirm('确定删除这门课程吗？')) { // 二次确认
                 handleDeleteCourse(record.id);
@@ -96,6 +99,12 @@ const MyPublished = () => {
             }}
           >
             删除
+          </Button>
+          <Button
+            icon={<EditOutlined />}
+            onClick={() => navigate(`/admin/questions/${record.id}`)}
+          >
+            管理题目
           </Button>
         </div>
       ),

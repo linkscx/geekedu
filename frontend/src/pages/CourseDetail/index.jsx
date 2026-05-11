@@ -3,10 +3,11 @@ import { useParams, useNavigate } from "react-router-dom";
 import React from 'react';
 import { Breadcrumb, Card, Col, Row, Image, message, Menu, Switch, Button, Spin } from 'antd';
 import api from '../../utils/api';
-import { ReadOutlined } from '@ant-design/icons';
+import { ReadOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import ReactPlayer from 'react-player'
 import BuyModal from '../../components/BuyModal';
 import CreateOrEditCourseModal from '../../components/CreateOrEditCourseModal';
+import QuestionModal from '../../components/QuestionModal';
 import './index.css'
 
 
@@ -29,6 +30,11 @@ const CourseDetail = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showBuyModal, setShowBuyModal] = useState(false);
   const [expirationLoading, setExpirationLoading] = useState(true);
+  const [questions, setQuestions] = useState([]);
+  const [questionsLoading, setQuestionsLoading] = useState(false);
+  const [showQuestionModal, setShowQuestionModal] = useState(false);
+  const [editingQuestion, setEditingQuestion] = useState(null);
+  const [questionsLoaded, setQuestionsLoaded] = useState(false);
   const PermanentExpiration = new Date('0001-01-01T08:05:43');
 
   useEffect(() => {
@@ -116,6 +122,37 @@ const CourseDetail = () => {
     }
   }, [course]);
 
+  // 当切换到题目标签时加载题目列表
+  useEffect(() => {
+    const fetchQuestions = async () => {
+      // 只在切换到题目标签且未加载过时才请求
+      if (activeKey !== 'questions' || questionsLoaded) {
+        return;
+      }
+
+      // 课程拥有者或已购买用户都可以查看题目
+      if (!isOwner && (!expiration || expiration <= new Date())) {
+        return;
+      }
+
+      setQuestionsLoading(true);
+      try {
+        const response = await api.get(`/courses/${course_id}/questions`);
+        if (response.data) {
+          setQuestions(response.data);
+          setQuestionsLoaded(true);
+        }
+      } catch (err) {
+        console.error('获取题目列表失败:', err);
+        message.error('获取题目列表失败');
+      } finally {
+        setQuestionsLoading(false);
+      }
+    };
+
+    fetchQuestions();
+  }, [activeKey, questionsLoaded, isOwner, expiration, course_id]);
+
   useEffect(() => {
     // 加载中时的默认标题
     if (!course) {
@@ -157,6 +194,33 @@ const CourseDetail = () => {
     }
   };
 
+  // 处理编辑题目
+  const handleEditQuestion = (question) => {
+    setEditingQuestion(question);
+    setShowQuestionModal(true);
+  };
+
+  // 处理创建题目
+  const handleCreateQuestion = () => {
+    setEditingQuestion(null);
+    setShowQuestionModal(true);
+  };
+
+  // 题目操作成功后的回调
+  const handleQuestionSuccess = async () => {
+    setShowQuestionModal(false);
+    setEditingQuestion(null);
+    // 重新加载题目列表
+    try {
+      const response = await api.get(`/courses/${course_id}/questions`);
+      if (response.data) {
+        setQuestions(response.data);
+      }
+    } catch (err) {
+      console.error('刷新题目列表失败:', err);
+    }
+  };
+
   const LeftCardContent = () => {
     if (activeKey === 'description') {
       return (
@@ -168,6 +232,81 @@ const CourseDetail = () => {
         <p className="text-[16px] text-gray-600 mt-5">暂无评价</p>
       );
     }
+    if (activeKey === 'questions') {
+      return <QuestionsList />;
+    }
+    return null;
+  };
+
+  const QuestionsList = () => {
+    // 课程拥有者或已购买用户都可以查看题目
+    if (!isOwner && (!expiration || expiration <= new Date())) {
+      return (
+        <div className="text-center py-10">
+          <p className="text-gray-500">请购买课程后查看题目</p>
+        </div>
+      );
+    }
+
+    if (questionsLoading) {
+      return (
+        <div className="flex justify-center py-10">
+          <Spin />
+        </div>
+      );
+    }
+
+    if (questions.length === 0) {
+      return (
+        <div className="text-center py-10">
+          <p className="text-gray-500">暂无题目</p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="mt-5 space-y-4">
+        {questions.map((question, index) => (
+          <Card key={question.id} className="border border-gray-200">
+            <div className="space-y-2">
+              <div className="flex justify-between items-start">
+                <div className="font-semibold text-[16px] flex-1">
+                  {index + 1}. {question.title}
+                </div>
+                {isOwner && (
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() => handleEditQuestion(question)}
+                  >
+                    编辑
+                  </Button>
+                )}
+              </div>
+              <div className="text-gray-600 text-[15px] whitespace-pre-wrap">
+                {question.content}
+              </div>
+              {(question.type === '单选题' || question.type === '多选题') && (
+                <div className="space-y-1 mt-3">
+                  <div className="text-[15px]">A. {question.option_a}</div>
+                  <div className="text-[15px]">B. {question.option_b}</div>
+                  <div className="text-[15px]">C. {question.option_c}</div>
+                  <div className="text-[15px]">D. {question.option_d}</div>
+                </div>
+              )}
+              <div className="flex gap-2 mt-3">
+                <span className="text-sm text-gray-500">类型: {question.type}</span>
+                {question.language && question.language.length > 0 && (
+                  <span className="text-sm text-gray-500">
+                    语言: {question.language.join(', ')}
+                  </span>
+                )}
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+    );
   };
 
 
@@ -332,7 +471,14 @@ const CourseDetail = () => {
                     >
                       编辑课程
                     </Button>
-                    <span className="ml-2 mt-5 text-green-500 text-sm">您是本课程的创建者, 点击编辑课程</span>
+                    <Button
+                      icon={<EditOutlined />}
+                      onClick={() => navigate(`/admin/questions/${course_id}`)}
+                      className="ml-2 text-[18px]! px-8! py-5! rounded-3xl!"
+                    >
+                      管理题目
+                    </Button>
+                    <span className="ml-2 mt-5 text-green-500 text-sm">您是本课程的创建者</span>
                   </>
                 )
               }
@@ -355,6 +501,10 @@ const CourseDetail = () => {
                 {
                   key: 'reviews',
                   label: '课程评价',
+                },
+                {
+                  key: 'questions',
+                  label: '课程题目',
                 }
               ]}
               onClick={({ key }) => {
@@ -409,11 +559,23 @@ const CourseDetail = () => {
       </Row>
 
       {isOwner ? (
-        <CreateOrEditCourseModal
-          visible={showEditModal}
-          onCancel={() => setShowEditModal(false)}
-          originCourseID={course_id}
-        />
+        <>
+          <CreateOrEditCourseModal
+            visible={showEditModal}
+            onCancel={() => setShowEditModal(false)}
+            originCourseID={course_id}
+          />
+          <QuestionModal
+            visible={showQuestionModal}
+            onCancel={() => {
+              setShowQuestionModal(false);
+              setEditingQuestion(null);
+            }}
+            onSuccess={handleQuestionSuccess}
+            editRecord={editingQuestion}
+            courseId={parseInt(course_id)}
+          />
+        </>
       ) : (
         <BuyModal
           course={course}

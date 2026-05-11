@@ -1,0 +1,119 @@
+syntax = "proto3";
+
+package question;
+
+option go_package = "proto/question";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// 题目信息
+message Question {
+  int32 id = 1;
+  string title = 2;
+  string content = 3;
+  string option_a = 4;
+  string option_b = 5;
+  string option_c = 6;
+  string option_d = 7;
+  repeated string answer = 8;
+  string type = 9;
+  repeated string language = 10;
+  int32 course_id = 11;
+  int32 created_by = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+}
+
+// AI生成题目参数
+message AIGenerateParam {
+  int32 count = 1;
+  string type = 2;
+  string difficulty = 3;
+  repeated string language = 4;
+  int32 course_id = 5;
+  string additional_requirements = 6;
+}
+
+// 创建题目请求
+message CreateQuestionRequest {
+  Question question = 1;
+}
+
+// 创建题目响应
+message CreateQuestionResponse {
+  int32 id = 1;
+}
+
+// 更新题目请求
+message UpdateQuestionRequest {
+  Question question = 1;
+}
+
+// 更新题目响应
+message UpdateQuestionResponse {
+  bool success = 1;
+}
+
+// 按ID获取题目请求
+message GetQuestionByIDRequest {
+  int32 id = 1;
+}
+
+// 按ID获取题目响应
+message GetQuestionByIDResponse {
+  Question question = 1;
+}
+
+// 删除题目请求
+message DeleteQuestionRequest {
+  int32 id = 1;
+}
+
+// 删除题目响应
+message DeleteQuestionResponse {
+  bool success = 1;
+}
+
+// 获取题目列表请求
+message ListQuestionsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  int32 course_id = 3;
+}
+
+// 获取题目列表响应
+message ListQuestionsResponse {
+  int32 total = 1;
+  repeated Question questions = 2;
+}
+
+// AI生成题目请求
+message AIGenerateQuestionsRequest {
+  AIGenerateParam params = 1;
+}
+
+// AI生成题目响应
+message AIGenerateQuestionsResponse {
+  repeated Question questions = 1;
+}
+
+// 按课程ID获取题目请求
+message GetQuestionsByCourseIDRequest {
+  int32 course_id = 1;
+}
+
+// 按课程ID获取题目响应
+message GetQuestionsByCourseIDResponse {
+  repeated Question questions = 1;
+}
+
+service QuestionService {
+  rpc CreateQuestion(CreateQuestionRequest) returns (CreateQuestionResponse);
+  rpc UpdateQuestion(UpdateQuestionRequest) returns (UpdateQuestionResponse);
+  rpc GetQuestionByID(GetQuestionByIDRequest) returns (GetQuestionByIDResponse);
+  rpc DeleteQuestion(DeleteQuestionRequest) returns (DeleteQuestionResponse);
+  rpc ListQuestions(ListQuestionsRequest) returns (ListQuestionsResponse);
+  rpc AIGenerateQuestions(AIGenerateQuestionsRequest) returns (AIGenerateQuestionsResponse);
+  rpc GetQuestionsByCourseID(GetQuestionsByCourseIDRequest) returns (GetQuestionsByCourseIDResponse);
+}

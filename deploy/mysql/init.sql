@@ -109,6 +109,29 @@ CREATE TABLE IF NOT EXISTS `expiry` (
   KEY `idx_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户已购课程有效期表';
 
+-- 题目表
+CREATE TABLE IF NOT EXISTS `questions` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '题目ID',
+  `title` VARCHAR(255) NOT NULL COMMENT '题目标题',
+  `content` TEXT COMMENT '题目内容',
+  `option_a` VARCHAR(255) COMMENT '选项A',
+  `option_b` VARCHAR(255) COMMENT '选项B',
+  `option_c` VARCHAR(255) COMMENT '选项C',
+  `option_d` VARCHAR(255) COMMENT '选项D',
+  `answer` JSON COMMENT '答案(JSON数组)',
+  `type` VARCHAR(50) NOT NULL COMMENT '题目类型(单选题/多选题/编程题)',
+  `language` JSON COMMENT '适用语言(JSON数组)',
+  `course_id` INT UNSIGNED NOT NULL COMMENT '所属课程ID',
+  `created_by` INT UNSIGNED NOT NULL COMMENT '创建者用户ID',
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_course_id` (`course_id`),
+  KEY `idx_created_by` (`created_by`),
+  KEY `idx_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目表';
+
 -- 向分类表插入初始数据 (暂时没有写创建分类的页面, 所以先手动插入 )
 INSERT INTO `categories` (`name`, `description`) VALUES
 ('C语言', '关于C语言的课程'),

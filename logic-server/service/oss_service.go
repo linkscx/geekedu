@@ -230,8 +230,8 @@ func (s *OSSService) GetPresignedUrls(
 	accessKeyID := os.Getenv("OSS_ACCESS_KEY_ID")
 	accessKeySecret := os.Getenv("OSS_ACCESS_KEY_SECRET")
 	if region == "" || bucketName == "" || accessKeyID == "" || accessKeySecret == "" {
-		logger.Errorln("OSS配置未正确读取(.env.local)")
-		return nil, errors.New("OSS配置未正确读取(.env.local)")
+		logger.Errorln("OSS配置未正确读取")
+		return nil, errors.New("OSS配置未正确读取")
 	}
 
 	// 加载默认配置并设置凭证提供者和区域
