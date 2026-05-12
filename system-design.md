@@ -243,6 +243,7 @@ video.uploaded 事件消费者 (异步)
   - [课程管理](#课程管理)
   - [分类管理](#分类管理)
   - [订单管理](#订单管理)
+  - [题目管理](#题目管理)
 
 ### 概述
 
@@ -1134,6 +1135,209 @@ video.uploaded 事件消费者 (异步)
     - `status`: 订单状态，1表示已支付，0表示未支付
     - `created_at`: 订单创建时间，格式为ISO 8601（例如：2023-05-11T10:00:00Z）
 
+#### 题目管理
+
+##### 创建题目
+
+- **URL**: `/api/v1/admin/questions`
+- **方法**: POST
+- **权限**: 需认证（仅管理员）
+- **请求参数**:
+
+  ```json
+  {
+    "title": "Go语言基础题",
+    "content": "以下哪个关键字用于声明常量？",
+    "option_a": "var",
+    "option_b": "const",
+    "option_c": "let",
+    "option_d": "define",
+    "answer": ["B"],
+    "type": "单选题",
+    "language": ["Go"],
+    "course_id": 1
+  }
+  ```
+- **参数解释**:
+    - `title`: 题目标题
+    - `content`: 题目内容
+    - `option_a`: 选项A
+    - `option_b`: 选项B
+    - `option_c`: 选项C（可选）
+    - `option_d`: 选项D（可选）
+    - `answer`: 答案数组，单选题为单个元素，多选题为多个元素
+    - `type`: 题目类型（单选题/多选题/判断题）
+    - `language`: 适用编程语言数组
+    - `course_id`: 所属课程ID
+
+- **响应示例**:
+
+  ```json
+  {
+    "code": 0,
+    "msg": "题目创建成功",
+    "data": {
+      "id": 1
+    }
+  }
+  ```
+
+##### 更新题目
+
+- **URL**: `/api/v1/admin/questions/{id}`
+- **方法**: PUT
+- **权限**: 需认证（仅题目创建者）
+- **路径参数**:
+  - `id`: 题目ID
+- **请求参数**: 同创建题目
+- **响应示例**:
+
+  ```json
+  {
+    "code": 0,
+    "msg": "题目更新成功",
+    "data": null
+  }
+  ```
+
+##### 删除题目
+
+- **URL**: `/api/v1/admin/questions/{id}`
+- **方法**: DELETE
+- **权限**: 需认证（仅题目创建者）
+- **路径参数**:
+  - `id`: 题目ID
+- **响应示例**:
+
+  ```json
+  {
+    "code": 0,
+    "msg": "题目删除成功",
+    "data": null
+  }
+  ```
+
+##### 获取题目列表
+
+- **URL**: `/api/v1/admin/questions`
+- **方法**: GET
+- **权限**: 需认证（仅管理员）
+- **查询参数**:
+  - `page`: 页码，默认1
+  - `page_size`: 每页条数，默认20
+  - `course_id`: 课程ID（可选）
+- **响应示例**:
+
+  ```json
+  {
+    "code": 0,
+    "msg": "题目列表获取成功",
+    "data": {
+      "total": 50,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Go语言基础题",
+          "content": "以下哪个关键字用于声明常量？",
+          "option_a": "var",
+          "option_b": "const",
+          "option_c": "let",
+          "option_d": "define",
+          "answer": ["B"],
+          "type": "单选题",
+          "language": ["Go"],
+          "course_id": 1,
+          "created_by": 1,
+          "created_at": "2023-05-12T10:00:00Z",
+          "updated_at": "2023-05-12T10:00:00Z"
+        }
+      ]
+    }
+  }
+  ```
+
+##### 按课程ID获取题目
+
+- **URL**: `/api/v1/questions/by-course/{course_id}`
+- **方法**: GET
+- **权限**: 需认证（已购买课程的用户或课程创建者）
+- **路径参数**:
+  - `course_id`: 课程ID
+- **响应示例**:
+
+  ```json
+  {
+    "code": 0,
+    "msg": "题目获取成功",
+    "data": {
+      "questions": [
+        {
+          "id": 1,
+          "title": "Go语言基础题",
+          "content": "以下哪个关键字用于声明常量？",
+          "option_a": "var",
+          "option_b": "const",
+          "option_c": "let",
+          "option_d": "define",
+          "answer": ["B"],
+          "type": "单选题",
+          "language": ["Go"],
+          "course_id": 1
+        }
+      ]
+    }
+  }
+  ```
+
+##### AI 生成题目
+
+- **URL**: `/api/v1/admin/questions/ai-generate`
+- **方法**: POST
+- **权限**: 需认证（仅管理员）
+- **请求参数**:
+
+  ```json
+  {
+    "count": 5,
+    "type": "单选题",
+    "difficulty": "中等",
+    "language": ["Go", "Python"],
+    "course_id": 1,
+    "additional_requirements": "重点考察并发编程"
+  }
+  ```
+- **参数解释**:
+    - `count`: 生成题目数量
+    - `type`: 题目类型（单选题/多选题/判断题）
+    - `difficulty`: 难度级别（简单/中等/困难）
+    - `language`: 适用编程语言数组
+    - `course_id`: 所属课程ID
+    - `additional_requirements`: 额外要求（可选）
+
+- **响应示例**:
+
+  ```json
+  {
+    "code": 0,
+    "msg": "AI生成题目成功",
+    "data": {
+      "questions": [
+        {
+          "title": "Go并发编程题",
+          "content": "以下哪个是Go语言中用于并发的关键字？",
+          "option_a": "async",
+          "option_b": "await",
+          "option_c": "go",
+          "option_d": "thread",
+          "answer": ["C"],
+          "type": "单选题",
+          "language": ["Go"]
+        }
+      ]
+    }
+  }
+  ```
+
 ## 数据库设计
 
 ### 概览
@@ -1146,6 +1350,7 @@ video.uploaded 事件消费者 (异步)
     - `orders`: 订单表（用户购买订单）
     - `course_category_relation`: 课程分类关联表（课程与分类的多对多关系）
     - `expiry`: 用户已购课程有效期表（记录用户购买课程的有效期）
+    - `questions`: 题目表（AI生成的题目信息）
 
 ### 数据库建表脚本
 
@@ -1261,7 +1466,30 @@ CREATE TABLE IF NOT EXISTS `expiry` (
   KEY `idx_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户已购课程有效期表';
 
--- 向分类表插入初始数据 (暂时没有写创建分类的页面, 所以暂时手动插入)
+-- 题目表
+CREATE TABLE IF NOT EXISTS `questions` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '题目ID',
+  `title` VARCHAR(255) NOT NULL COMMENT '题目标题',
+  `content` TEXT COMMENT '题目内容',
+  `option_a` VARCHAR(255) COMMENT '选项A',
+  `option_b` VARCHAR(255) COMMENT '选项B',
+  `option_c` VARCHAR(255) COMMENT '选项C',
+  `option_d` VARCHAR(255) COMMENT '选项D',
+  `answer` JSON COMMENT '答案(JSON数组)',
+  `type` VARCHAR(50) NOT NULL COMMENT '题目类型(单选题/多选题/判断题)',
+  `language` JSON COMMENT '适用语言(JSON数组)',
+  `course_id` INT UNSIGNED NOT NULL COMMENT '所属课程ID',
+  `created_by` INT UNSIGNED NOT NULL COMMENT '创建者用户ID',
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_course_id` (`course_id`),
+  KEY `idx_created_by` (`created_by`),
+  KEY `idx_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目表';
+
+-- 向分类表插入初始数据 (暂时没有写创建分类的页面, 所以先手动插入)
 INSERT INTO `categories` (`name`, `description`) VALUES
 ('C语言', '关于C语言的课程'),
 ('Python', '关于Python的课程'),
@@ -1284,6 +1512,41 @@ INSERT INTO `categories` (`name`, `description`) VALUES
 ![RAM访问控制配置](screenshots/RAM访问控制配置.png)
 
 ## 更新日志
+
+### v1.2.0 (2026-05-12)
+
+#### 新增功能
+
+**AI 智能出题**
+- 集成 AI 服务，支持智能生成题目
+- 支持单选题、多选题、判断题等多种题型
+- 可指定题目数量、难度级别和编程语言
+- 支持自定义额外要求，生成个性化题目
+- 新增题目管理页面，支持题目的增删改查
+- 题目与课程关联，方便课程创建者管理
+
+**题目管理功能**
+- 前端新增 AI 生成题目模态框组件
+- 新增题目管理页面，支持题目列表展示和编辑
+- 后端实现题目管理的完整 gRPC 服务和 HTTP 接口
+- 数据库新增 questions 表存储题目信息
+
+#### 数据库变更
+
+- 新增 `questions` 表，包含题目标题、内容、选项、答案、类型、适用语言等字段
+- 题目支持 JSON 格式存储答案和适用语言数组
+
+#### API 接口
+
+新增题目管理相关接口：
+- `POST /api/v1/admin/questions` - 创建题目
+- `PUT /api/v1/admin/questions/{id}` - 更新题目
+- `DELETE /api/v1/admin/questions/{id}` - 删除题目
+- `GET /api/v1/admin/questions` - 获取题目列表
+- `GET /api/v1/questions/by-course/{course_id}` - 按课程ID获取题目
+- `POST /api/v1/admin/questions/ai-generate` - AI 生成题目
+
+---
 
 ### v1.1.0 (2026-05-11)
 
