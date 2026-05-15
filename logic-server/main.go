@@ -135,7 +135,7 @@ func initDependencies(db *gorm.DB) *AppDependencies {
 	orderService := service.NewOrderService(orderDAO, expiryDAO)
 	categoryService := service.NewCategoryService(categoryDAO)
 	emailService := service.NewEmailService()
-	questionService := service.NewQuestionService(questionDAO)
+	questionService := service.NewQuestionService(questionDAO, courseDAO)
 
 	// 初始化消息队列生产者
 	mqProducer := mq.NewProducer()

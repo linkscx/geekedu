@@ -15,6 +15,7 @@ import (
 
 type QuestionService struct {
 	questionDAO *dao.QuestionDAO
+	courseDAO   *dao.CourseDAO
 	aiConfig    struct {
 		apiKey   string
 		apiURL   string
@@ -22,9 +23,10 @@ type QuestionService struct {
 	}
 }
 
-func NewQuestionService(questionDAO *dao.QuestionDAO) *QuestionService {
+func NewQuestionService(questionDAO *dao.QuestionDAO, courseDAO *dao.CourseDAO) *QuestionService {
 	svc := &QuestionService{
 		questionDAO: questionDAO,
+		courseDAO:   courseDAO,
 	}
 
 	// Load AI config from environment
@@ -67,8 +69,26 @@ func (s *QuestionService) GetQuestionsByCourseID(ctx context.Context, courseID i
 
 // AIGenerateQuestions AI生成题目
 func (s *QuestionService) AIGenerateQuestions(ctx context.Context, count int32, qType, difficulty string, language []string, courseID int32, additionalRequirements string) ([]model.Question, error) {
+	// 获取课程详情
+	var courseInfo string
+	if courseID > 0 {
+		course, err := s.courseDAO.GetCourseByID(courseID)
+		if err == nil && course != nil {
+			courseInfo = fmt.Sprintf("课程标题：%s\n课程简介：%s\n课程时长：%d分钟",
+				course.Title,
+				func() string {
+					if course.Description != nil {
+						return *course.Description
+					}
+					return "暂无简介"
+				}(),
+				course.Duration,
+			)
+		}
+	}
+
 	// Build prompt
-	prompt := s.buildPrompt(count, qType, difficulty, language, additionalRequirements)
+	prompt := s.buildPrompt(count, qType, difficulty, language, courseInfo, additionalRequirements)
 
 	// Call OpenAI API
 	response, err := s.chatWithAI(ctx, prompt)
@@ -86,15 +106,20 @@ func (s *QuestionService) AIGenerateQuestions(ctx context.Context, count int32, 
 }
 
 // buildPrompt 构建AI提示词
-func (s *QuestionService) buildPrompt(count int32, qType, difficulty string, language []string, additionalRequirements string) string {
+func (s *QuestionService) buildPrompt(count int32, qType, difficulty string, language []string, courseInfo, additionalRequirements string) string {
 	languageStr := strings.Join(language, "\", \"")
 	if languageStr == "" {
 		languageStr = "不限"
 	}
 
+	courseInfoStr := ""
+	if courseInfo != "" {
+		courseInfoStr = courseInfo
+	}
+
 	additionalReqStr := ""
 	if additionalRequirements != "" {
-		additionalReqStr = fmt.Sprintf("\n7. 补充要求：%s", additionalRequirements)
+		additionalReqStr = additionalRequirements
 	}
 
 	prompt := fmt.Sprintf(`请按照以下要求生成%d道编程题目：
@@ -142,7 +167,10 @@ type Question struct {
 - 特别注意：严格按照指定JSON格式输出，遵循 JSON 转义规范，像 \s 非法的转义字符不要添加
 - 特别注意：题目中若给了代码，就要给我代码完整内容（带换行，不要多行代码放在同一行），不要省略
 - 特别注意：选项要用optionA、optionB、optionC、optionD字段表示，不要写在题目内容里
-- 确保你的所有输出能被Go语言的json.Unmarshal([]byte(response), &questions)解析%s
+- 确保你的所有输出能被Go语言的json.Unmarshal([]byte(response), &questions)解析
+7. 生成题目时参考该主题：
+%s
+8. 补充要求：%s
 `,
 		count,
 		qType,
@@ -150,6 +178,7 @@ type Question struct {
 		languageStr,
 		qType,
 		languageStr,
+		courseInfoStr,
 		additionalReqStr,
 	)
 
